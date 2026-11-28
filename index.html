@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kako deluje splet</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@600;700&family=Inter:wght@400;500;600;700&family=Fira+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a friendly docs page for beginners: short steps, plain Slovenian, do-then-read.
+   IDEA: the browser itself. A desktop browser window with its DevTools Network panel open, next to the server's router.
+   PICTURE: the working browser: tab strip, address bar with padlock, a small school library site, network table with request details.
+   COLOUR and TYPE: browser greys, one vivid blue accent, devtools status colours; Zilla Slab headings, Inter UI, Fira Mono code.
+   LAYOUT: modest title; guide + router on the left, browser + devtools on the right; glossary below; stacks under 1000px. */
+:root{color-scheme:light dark;
+--bg:light-dark(#f9f9fb,#1c1b22);--panel:light-dark(#ffffff,#2b2a33);--ink:light-dark(#15141a,#fbfbfe);--mute:light-dark(#5b5b66,#bfbfc9);
+--line:light-dark(#cfcfd8,#52525e);--soft:light-dark(#f0f0f4,#42414d);--blue:light-dark(#0061e0,#00ddff);--onblue:light-dark(#ffffff,#15141a);
+--strip:light-dark(#e8e8ee,#1c1b22);--tab:light-dark(#ffffff,#42414d);--tool:light-dark(#f9f9fb,#2b2a33);--url:light-dark(#f0f0f4,#1c1b22);
+--sel:light-dark(#0074e8,#204e8a);--hov:light-dark(#e6f1fd,#353b48);
+--ok:light-dark(#058b00,#86de74);--rd:light-dark(#0074e8,#75bfff);--wa:light-dark(#b45a00,#ffbd4f);--er:light-dark(#d70022,#ff7a87)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Zilla Slab",Georgia,serif;font-weight:700;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(36px,5vw,52px)}h2{font-size:32px}
+p{margin:0 0 10px;max-width:68ch}
+a{color:var(--blue)}
+code,pre,.mono{font-family:"Fira Mono",ui-monospace,monospace}
+code{font-size:.88em;background:var(--soft);padding:1px 5px;border-radius:4px;overflow-wrap:anywhere}
+pre{margin:0;overflow-x:auto}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.top{padding:clamp(28px,4vw,48px) max(4vw,16px) 20px;max-width:1440px;margin:0 auto}
+.top p{color:var(--mute);font-size:18px;margin-top:12px}
+.app{display:grid;grid-template-columns:360px minmax(0,1fr);gap:20px;padding:0 max(4vw,16px) 40px;max-width:1440px;margin:0 auto;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+
+/* guide */
+.guide{overflow:hidden}
+.steps{display:flex;gap:4px;padding:12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.steps button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line);background:var(--panel);font-weight:600;cursor:pointer}
+.steps button[aria-current=true]{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+.steps button.done{border-color:var(--blue);color:var(--blue)}
+.lesson{padding:18px 18px 16px}
+.lesson .k{font-size:13px;color:var(--mute);font-weight:600}
+.lesson h2{font-size:28px;margin:2px 0 10px}
+.lesson p{font-size:15.5px}
+.acts{display:flex;flex-direction:column;gap:6px;margin:14px 0 4px}
+.act{display:flex;align-items:center;gap:10px;text-align:left;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:var(--panel);cursor:pointer;font-size:15px;font-weight:500}
+.act:hover{border-color:var(--blue);background:var(--hov)}
+.act .mono{font-size:12px;color:var(--mute);margin-left:auto;white-space:nowrap}
+.nav2{display:flex;justify-content:space-between;gap:8px;padding:12px 18px;border-top:1px solid var(--line);background:var(--soft)}
+.pbtn{min-height:40px;padding:0 16px;border-radius:6px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:600}
+.pbtn.pri{background:var(--blue);color:var(--onblue);border-color:var(--blue)}
+.pbtn:disabled{opacity:.4;cursor:default}
+.extra{margin-top:14px}
+.anat{display:flex;flex-wrap:wrap;font:14px "Fira Mono",monospace;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.anat span{padding:8px 6px 4px;display:flex;flex-direction:column;gap:2px;border-bottom:4px solid}
+.anat small{font:600 11px Inter,sans-serif;color:var(--mute)}
+.spy{border:1px dashed var(--er);border-radius:6px;padding:10px 12px;background:var(--bg)}
+.spy b{font-size:14px}
+.spy pre{font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-all;margin-top:6px;max-height:170px;overflow:auto}
+.toggle{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;margin-bottom:10px;width:max-content}
+.toggle button{border:0;background:var(--panel);min-height:38px;padding:0 14px;cursor:pointer;font:500 14px "Fira Mono",monospace}
+.toggle button[aria-pressed=true]{background:var(--blue);color:var(--onblue)}
+.codes{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:14.5px}
+.codes b{font-family:"Fira Mono",monospace}
+
+/* router */
+.router{margin-top:20px;overflow:hidden}
+.rhead{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.rhead b{font:700 20px "Zilla Slab",Georgia,serif}
+.rhead span{font-size:13px;color:var(--mute)}
+.routes{font:13px/1.4 "Fira Mono",monospace;padding:6px 0}
+.route{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:8px;padding:5px 16px;align-items:center;border-left:3px solid transparent;transition:background .15s}
+.route .fn{color:var(--mute);text-align:right}.route span{overflow-wrap:anywhere}.routes{font-size:12.5px}
+.route.scan{background:var(--soft)}
+.route.hit{background:color-mix(in srgb,var(--ok) 16%,transparent);border-left-color:var(--ok)}
+.route.half{background:color-mix(in srgb,var(--wa) 16%,transparent);border-left-color:var(--wa)}
+.route.none{background:color-mix(in srgb,var(--er) 14%,transparent);border-left-color:var(--er)}
+.route.nf{color:var(--mute);font-style:italic}
+.m{font:500 12px "Fira Mono",monospace}
+.GET{color:var(--ok)}.POST{color:var(--rd)}.PUT,.PATCH{color:var(--wa)}.DELETE{color:var(--er)}
+.rlog{padding:10px 16px;border-top:1px solid var(--line);font-size:14px;background:var(--soft);min-height:44px}
+
+/* browser */
+.browser{overflow:hidden;box-shadow:0 8px 28px rgba(0,0,0,.12)}
+.tabs{display:flex;align-items:end;gap:6px;background:var(--strip);padding:8px 10px 0}
+.tab{display:flex;align-items:center;gap:8px;background:var(--tab);border-radius:8px 8px 0 0;padding:8px 14px;font-size:13px;max-width:260px;box-shadow:0 -1px 3px rgba(0,0,0,.08)}
+.tab span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab svg{width:16px;height:16px;flex:none}
+.dots{margin-left:auto;display:flex;gap:8px;padding:0 4px 12px}
+.dots i{width:12px;height:12px;border-radius:50%;background:var(--line)}
+.toolbar{display:flex;align-items:center;gap:4px;background:var(--tab);padding:6px 8px;border-bottom:1px solid var(--line)}
+.ib{width:36px;height:36px;border-radius:6px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;flex:none}
+.ib:hover:not(:disabled){background:var(--soft)}.ib:disabled{opacity:.35}
+.ib svg{width:18px;height:18px}
+.urlbar{flex:1;display:flex;align-items:center;gap:6px;background:var(--url);border-radius:6px;height:38px;padding:0 6px 0 4px;border:1px solid transparent}
+.urlbar:focus-within{border-color:var(--blue);background:var(--panel)}
+.lock{border:0;background:transparent;width:30px;height:30px;border-radius:4px;display:grid;place-items:center;cursor:pointer;flex:none}
+.lock:hover{background:var(--soft)}
+.lock svg{width:16px;height:16px}
+.urlbar input{flex:1;border:0;background:transparent;font:15px system-ui,sans-serif;color:var(--ink);outline:0;height:36px}
+.insecure{font-size:12px;color:var(--er);font-weight:600;white-space:nowrap}
+.view{height:380px;overflow:auto;background:#fff;color:#1d1d24;position:relative}
+.toast{position:sticky;bottom:10px;margin:0 10px 10px auto;width:max-content;max-width:calc(100% - 20px);background:#15141a;color:#fff;font:13px "Fira Mono",monospace;padding:8px 12px;border-radius:6px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+
+/* the little site */
+.site{font:16px/1.5 Inter,system-ui,sans-serif}
+.site .sh{display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding:12px 22px;background:#1d3b8a;color:#fff}
+.site .sh b{font:700 19px "Zilla Slab",Georgia,serif}
+.site .sh nav{display:flex;gap:14px;flex-wrap:wrap;font-size:14px}
+.site .sh a{color:#fff}
+.site main{padding:18px 22px 28px;max-width:640px}
+.site h1{font:700 30px "Zilla Slab",Georgia,serif;margin:0 0 8px;color:#1d1d24}
+.site h3{font:700 19px "Zilla Slab",Georgia,serif;margin:18px 0 6px}
+.site a{color:#1d3b8a}
+.site ul{padding-left:20px;margin:6px 0}
+.site li{margin:3px 0}
+.site li span{color:#6b6b75;font-size:14px}
+.site dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:8px 0 14px}
+.site dt{color:#6b6b75}.site dd{margin:0;font-weight:600}
+.site form{border:1px solid #d6d6de;border-radius:8px;padding:12px 14px;margin:14px 0;display:grid;gap:8px;max-width:380px;background:#fafafc}
+.site label{display:grid;gap:2px;font-size:14px;color:#44444d}
+.site input{font:16px Inter,sans-serif;padding:7px 9px;border:1px solid #b8b8c4;border-radius:5px;color:#1d1d24;background:#fff}
+.site button{font:600 15px Inter,sans-serif;padding:8px 14px;border-radius:5px;border:0;background:#1d3b8a;color:#fff;cursor:pointer;justify-self:start}
+.site button.ghost{background:#fff;color:#1d3b8a;border:1px solid #1d3b8a}
+.site button.danger{background:#b4232c}
+.site .apiout{margin-top:10px;font-size:14px}
+.site .apiout pre{background:#f3f3f6;border-radius:6px;padding:10px;font-size:12.5px;max-height:160px;overflow:auto}
+.site .note{background:#fff7d6;border:1px solid #ecd98a;border-radius:6px;padding:8px 12px;font-size:14px;margin:10px 0}
+.jv{font:13px/1.5 "Fira Mono",monospace;color:#1d1d24}
+.jv .jt{display:flex;gap:0;background:#f0f0f4;border-bottom:1px solid #d6d6de}
+.jv .jt button{border:0;background:transparent;padding:8px 14px;cursor:pointer;font:500 13px system-ui,sans-serif;color:#1d1d24;border-bottom:2px solid transparent}
+.jv .jt button[aria-pressed=true]{border-bottom-color:#0061e0;color:#0061e0}
+.jv pre{padding:12px 16px;white-space:pre-wrap;word-break:break-word}
+.jk{color:#a0228c}.js{color:#058b00}.jn{color:#0061e0}
+.blank{display:grid;place-items:center;height:100%;color:#6b6b75;font-size:14px;text-align:center;padding:20px}
+
+/* devtools */
+.dev{border-top:1px solid var(--line);background:var(--panel);font:12.5px system-ui,sans-serif}
+.dtabs{display:flex;align-items:stretch;background:var(--tool);border-bottom:1px solid var(--line);overflow-x:auto}
+.dtabs span{padding:8px 12px;color:var(--mute);white-space:nowrap}
+.dtabs span.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--blue);background:var(--panel)}
+.dbar{display:flex;align-items:center;gap:6px;padding:4px 8px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dbar .ib{width:30px;height:30px}
+.flt{display:flex;gap:2px}
+.flt button{border:0;background:transparent;padding:4px 9px;border-radius:4px;cursor:pointer;font-size:12.5px;min-height:28px}
+.flt button[aria-pressed=true]{background:var(--soft);font-weight:600}
+.dsplit{display:grid;grid-template-columns:minmax(0,1fr);height:270px}
+.dsplit.open{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.ntable{overflow:auto;border-right:1px solid var(--line)}
+.ntable table{border-collapse:collapse;width:100%;font-size:12.5px}
+.ntable th{position:sticky;top:0;background:var(--tool);font-weight:500;text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap;color:var(--mute)}
+.ntable td{padding:4px 8px;border-right:1px solid var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:180px}
+.ntable tbody tr{cursor:pointer}
+.ntable tbody tr:nth-child(even){background:color-mix(in srgb,var(--soft) 45%,transparent)}
+.ntable tbody tr:hover{background:var(--hov)}
+.ntable tbody tr.sel{background:var(--sel);color:#fff}
+.ntable tbody tr.sel td{color:#fff}
+.st{display:inline-flex;align-items:center;gap:5px;font-family:"Fira Mono",monospace}
+.st i{width:8px;height:8px;border-radius:50%}
+.c2{color:var(--ok)}.c3{color:var(--rd)}.c4{color:var(--wa)}.c5{color:var(--er)}
+.i2{background:var(--ok)}.i3{background:var(--rd)}.i4{background:var(--wa)}.i5{background:var(--er)}
+.empty{padding:24px 14px;color:var(--mute);text-align:center}
+.detail{overflow:auto;display:none}
+.dsplit.open .detail{display:block}
+.dt2{display:flex;align-items:center;border-bottom:1px solid var(--line);background:var(--tool);position:sticky;top:0}
+.dt2 button{border:0;background:transparent;padding:7px 11px;cursor:pointer;font-size:12.5px;color:var(--mute)}
+.dt2 button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--blue)}
+.dt2 .x{margin-left:auto;font-size:16px;padding:4px 10px}
+.dbody{padding:8px 12px}
+.sec{font-weight:600;margin:8px 0 4px;color:var(--ink)}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;font:12px/1.5 "Fira Mono",monospace}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.dbody pre{font-size:12px;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.dfoot{display:flex;gap:16px;padding:5px 10px;border-top:1px solid var(--line);color:var(--mute);background:var(--tool)}
+
+/* glossary */
+.gl{max-width:1440px;margin:0 auto;padding:16px max(4vw,16px) 56px}
+.gl h2{margin-bottom:16px}
+.terms{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.terms div{padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.terms b{font:700 20px "Zilla Slab",Georgia,serif;display:block;margin-bottom:4px}
+.terms p{margin:0;font-size:15px;color:var(--mute)}
+.mt{padding-top:24px}
+.mlead{font-size:18px;color:var(--mute);margin-bottom:18px}
+.crud{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:20px}
+.crud div{border:1px solid var(--line);border-radius:8px;background:var(--panel);padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.crud b{font:700 24px "Zilla Slab",Georgia,serif}
+.crud span{color:var(--mute);font-size:14px;margin-bottom:6px}
+.crud i{font-style:normal;font-size:14px;font-weight:600}
+.mbox{overflow:hidden}
+.mtabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;background:var(--tool)}
+.mtabs button{border:0;background:transparent;padding:0 20px;min-height:50px;cursor:pointer;font:600 15px "Fira Mono",monospace;white-space:nowrap;border-right:1px solid var(--line)}
+.mtabs button[aria-selected=true]{background:var(--panel);box-shadow:inset 0 -3px 0 currentColor}
+.mdet{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)}
+.mdet>div{padding:20px 22px}
+.mdet>div+div{border-left:1px solid var(--line);background:var(--bg)}
+.mdet h3{font:700 30px "Zilla Slab",Georgia,serif;margin:0 0 4px}
+.mdet .verb{font-size:17px;color:var(--mute);margin-bottom:12px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+.facts div{border:1px solid var(--line);border-radius:6px;padding:8px 10px;background:var(--panel)}
+.facts small{display:block;font-size:12px;color:var(--mute)}
+.facts b{font-size:15px}
+.yes{color:var(--ok)}.no{color:var(--mute)}
+.life{border-left:3px solid var(--blue);padding:4px 0 4px 12px;margin:12px 0;font-size:15px}
+.lbl2{font-size:13px;font-weight:600;color:var(--mute);margin:12px 0 4px}
+.lbl2:first-child{margin-top:0}
+.mdet pre{font-size:12.5px;line-height:1.5;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px;white-space:pre-wrap;word-break:break-word}
+.try{margin-top:14px;min-height:44px;padding:0 18px;border-radius:6px;border:0;background:var(--blue);color:var(--onblue);font-weight:600;cursor:pointer}
+.mh3{font:700 24px "Zilla Slab",Georgia,serif;margin:32px 0 10px}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.mtable{border-collapse:collapse;width:100%;font-size:15px;min-width:720px}
+.mtable th,.mtable td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.mtable th{font-size:13px;color:var(--mute);font-weight:600;background:var(--tool)}
+.mtable tr:last-child td{border-bottom:0}
+.hint2{font-size:15px;color:var(--mute);margin:12px 0 24px}
+.myths{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.myths div{padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.myths b{font:700 19px "Zilla Slab",Georgia,serif;display:block;margin-bottom:4px}
+.myths p{margin:0;font-size:15px;color:var(--mute)}
+@media(max-width:900px){.mdet{grid-template-columns:1fr}.mdet>div+div{border-left:0;border-top:1px solid var(--line)}.crud{grid-template-columns:1fr 1fr}}
+@media(max-width:500px){.facts{grid-template-columns:1fr 1fr}}
+.dtabs button{border:0;background:transparent;padding:8px 12px;color:var(--mute);cursor:pointer;font:inherit;white-space:nowrap;position:relative}
+.dtabs button.on{color:var(--ink);box-shadow:inset 0 -2px 0 var(--blue);background:var(--panel)}
+.dtabs button.dot::after{content:"";position:absolute;top:6px;right:4px;width:7px;height:7px;border-radius:50%;background:var(--wa)}
+.store{display:grid;grid-template-columns:180px minmax(0,1fr);min-height:300px}
+.store .tree{border-right:1px solid var(--line);padding:6px 0;background:var(--tool)}
+.store .tree div{padding:4px 12px;color:var(--mute)}
+.store .tree div.on{background:var(--sel);color:#fff}
+.store .tree div.sub{padding-left:26px}
+.store .sv{overflow:auto;padding:0}
+.store table{border-collapse:collapse;width:100%;font-size:12.5px}
+.store th{text-align:left;font-weight:500;color:var(--mute);background:var(--tool);padding:4px 8px;border-bottom:1px solid var(--line);border-right:1px solid var(--line);white-space:nowrap}
+.store td{padding:5px 8px;border-bottom:1px solid var(--soft);font-family:"Fira Mono",monospace;white-space:nowrap}
+.store .explain{padding:12px 14px;font-size:13.5px;line-height:1.5;color:var(--ink);border-top:1px solid var(--line)}
+.store .explain p{margin:0 0 6px}
+.store .sbar{display:flex;gap:8px;padding:6px 8px;border-bottom:1px solid var(--line)}
+.store .sbar button{font-size:12.5px;min-height:28px;padding:0 10px;border:1px solid var(--line);border-radius:4px;background:var(--panel);cursor:pointer}
+.ck{font-size:12.5px;color:var(--mute);margin:4px 0 8px}
+@media(max-width:700px){.store{grid-template-columns:1fr}.store .tree{display:none}}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:0 16px 32px}
+
+@media(max-width:1000px){.app{grid-template-columns:1fr}.side{display:contents}.guide{order:0}.browser{order:1}.router{order:2;margin-top:0}}
+@media(max-width:700px){.view{height:340px}.dsplit,.dsplit.open{grid-template-columns:1fr;height:auto}.ntable{max-height:200px;border-right:0}.detail{max-height:280px;border-top:1px solid var(--line)}
+ .hide-s{display:none}.tab{max-width:180px}.dots{display:none}.insecure{display:none}.urlbar input{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.route,.toast{transition:none}}
+</style>
+</head>
+<body>
+
+<header class="top">
+ <h1>Kako deluje splet: URL, poti, metode, API in HTTPS</h1>
+ <p>Klikaj po mali spletni strani v brskalniku. Spodaj, v orodjih za razvijalce, vidiš vsako zahtevo, ki jo brskalnik pošlje, in odgovor strežnika. Levo te vodi sedem kratkih korakov.</p>
+</header>
+
+<div class="app">
+ <div class="side">
+  <section class="card guide" aria-label="Vodnik">
+   <div class="steps" id="steps"></div>
+   <div class="lesson" id="lesson" aria-live="polite"></div>
+   <div class="nav2"><button class="pbtn" id="prev" type="button">Nazaj</button><button class="pbtn pri" id="next" type="button">Naprej</button></div>
+  </section>
+  <section class="card router" aria-label="Usmerjevalnik">
+   <div class="rhead"><b>Strežnik: usmerjevalnik</b><span>app.py</span></div>
+   <div class="routes" id="routes"></div>
+   <div class="rlog" id="rlog">Čakam na prvo zahtevo.</div>
+  </section>
+ </div>
+
+ <section class="card browser" aria-label="Brskalnik">
+  <div class="tabs">
+   <div class="tab"><svg viewBox="0 0 16 16"><path d="M3 2h8l2 2v10H3z" fill="#1d3b8a"/><path d="M5 6h6M5 9h6M5 12h4" stroke="#fff" stroke-width="1.2"/></svg><span id="tabTitle">Nalagam ...</span></div>
+   <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
+  </div>
+  <div class="toolbar">
+   <button class="ib" id="back" type="button" aria-label="Nazaj"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8H3M7 4L3 8l4 4"/></svg></button>
+   <button class="ib" id="fwd" type="button" aria-label="Naprej"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+   <button class="ib" id="reload" type="button" aria-label="Osveži"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M13 8a5 5 0 1 1-1.5-3.6M13 2.5v3h-3"/></svg></button>
+   <form class="urlbar" id="urlform">
+    <button class="lock" id="lock" type="button" aria-label="Preklopi http / https"></button>
+    <input id="urlin" spellcheck="false" autocomplete="off" aria-label="Naslov">
+    <span class="insecure" id="insecure"></span>
+   </form>
+  </div>
+  <div class="view" id="view"><div id="page"></div><div class="toast" id="toast"></div></div>
+  <div class="dev">
+   <div class="dtabs"><span class="hide-s">Inšpektor</span><span class="hide-s">Konzola</span><span class="hide-s">Razhroščevalnik</span><button type="button" id="tNet" class="on">Omrežje</button><button type="button" id="tStore">Pomnilnik</button></div>
+   <div id="netView"><div class="dbar">
+    <button class="ib" id="clear" type="button" aria-label="Počisti seznam"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5"/></svg></button>
+    <div class="flt" id="flt"><button type="button" data-f="all" aria-pressed="true">Vse</button><button type="button" data-f="html" aria-pressed="false">HTML</button><button type="button" data-f="xhr" aria-pressed="false">XHR</button></div>
+    <span style="margin-left:auto;color:var(--mute)">Klikni vrstico za podrobnosti</span>
+   </div>
+   <div class="dsplit" id="dsplit">
+    <div class="ntable"><table><thead><tr><th>Status</th><th>Metoda</th><th class="hide-s">Domena</th><th>Datoteka</th><th class="hide-s">Sprožil</th><th>Vrsta</th><th>Velikost</th><th class="hide-s">Čas</th></tr></thead><tbody id="nrows"></tbody></table></div>
+    <div class="detail" id="detail"></div>
+   </div>
+   <div class="dfoot" id="dfoot"></div></div>
+   <div id="storeView" class="store" hidden></div>
+  </div>
+ </section>
+</div>
+
+<section class="gl mt" id="metode">
+ <h2>Metode HTTP</h2>
+ <p class="mlead">Metoda je glagol zahteve. Pot pove <b>s čim</b> delaš (<code>/api/knjige/2</code>), metoda pa <b>kaj</b> naj strežnik naredi s tem. Večina aplikacij potrebuje samo štiri dejanja, ki jim rečemo CRUD.</p>
+ <div class="crud">
+  <div><b>Create</b><span>ustvari</span><i class="m POST">POST</i></div>
+  <div><b>Read</b><span>preberi</span><i class="m GET">GET</i></div>
+  <div><b>Update</b><span>posodobi</span><i class="m PUT">PUT</i> <i class="m PATCH">PATCH</i></div>
+  <div><b>Delete</b><span>izbriši</span><i class="m DELETE">DELETE</i></div>
+ </div>
+ <div class="card mbox">
+  <div class="mtabs" id="mtabs" role="tablist"></div>
+  <div class="mdet" id="mdet"></div>
+ </div>
+ <h3 class="mh3">Vse metode na enem mestu</h3>
+ <div class="tscroll"><table class="mtable">
+  <thead><tr><th>Metoda</th><th>Namen</th><th>Telo zahteve</th><th>Spremeni podatke</th><th>Idempotentna</th><th>Tipičen odgovor</th></tr></thead>
+  <tbody id="mrows"></tbody>
+ </table></div>
+ <p class="hint2"><b>Idempotentna</b> pomeni: če isto zahtevo pošlješ petkrat, je stanje na strežniku enako, kot če bi jo poslal enkrat. Dvakrat izbrisana knjiga je še vedno samo izbrisana. Dvakrat poslan POST pa ustvari dve knjigi.</p>
+ <div class="myths">
+  <div><b>GET ne sme spreminjati podatkov</b><p>Brskalniki in iskalniki povezave včasih odprejo kar sami, vnaprej. Če bi <code>GET /izbrisi/3</code> brisal, bi lahko robot izbrisal pol baze.</p></div>
+  <div><b>POST ni bolj skrivnosten od GET</b><p>Pri GET so podatki v URL-ju, zato ostanejo v zgodovini. Pri POST so v telesu. Brez HTTPS pa oboje prebere vsak na omrežju.</p></div>
+  <div><b>PUT ali PATCH?</b><p>PUT pošlje <b>celo</b> novo stvar in zamenja staro. PATCH pošlje samo <b>spremembe</b>. Za popravek ene ocene je PATCH bolj naraven.</p></div>
+  <div><b>Obrazci znajo samo GET in POST</b><p>HTML <code>&lt;form&gt;</code> podpira le ti dve metodi. PUT, PATCH in DELETE pošilja JavaScript s <code>fetch()</code> ali program, npr. Python.</p></div>
+ </div>
+</section>
+
+<section class="gl">
+ <h2>Slovarček</h2>
+ <div class="terms">
+  <div><b>URL</b><p>Naslov vira na spletu: protokol, domena, pot in po želji poizvedba za <code>?</code>.</p></div>
+  <div><b>Zahteva (request)</b><p>Sporočilo brskalnika strežniku: metoda, pot, glave in včasih telo.</p></div>
+  <div><b>Odgovor (response)</b><p>Strežnikov odgovor: statusna koda, glave in telo (HTML, JSON, slika ...).</p></div>
+  <div><b>Pot (route)</b><p>Vrstica na strežniku, ki pove, katera funkcija obdela določen naslov in metodo.</p></div>
+  <div><b>Usmerjevalnik (router)</b><p>Del strežnika, ki pot iz zahteve primerja s seznamom poti in pokliče pravo funkcijo.</p></div>
+  <div><b>Metoda</b><p>Kaj želiš narediti: <code>GET</code> beri, <code>POST</code> ustvari, <code>PUT</code>/<code>PATCH</code> spremeni, <code>DELETE</code> izbriši.</p></div>
+  <div><b>API</b><p>Vrata do podatkov za programe. Namesto strani za ljudi vrne čiste podatke, navadno v JSON.</p></div>
+  <div><b>Statusna koda</b><p>Trimestna številka o izidu: 2xx uspeh, 3xx preusmeritev, 4xx napaka odjemalca, 5xx napaka strežnika.</p></div>
+  <div><b>HTTPS</b><p>HTTP, ki potuje šifriran. Kdor prestreže promet, vidi le domeno, ne pa poti, gesel in vsebine.</p></div>
+  <div><b>Piškotek (cookie)</b><p>Majhen podatek, ki ga strežnik pošlje z <code>Set-Cookie</code>, brskalnik pa ga vrača z vsako zahtevo.</p></div>
+ </div>
+</section>
+<footer>Strežnik, knjige in domena knjiznica.primer so simulirani v tej strani. Nič ne gre na internet.</footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const HOST="knjiznica.primer";
+const REASON={200:"OK",201:"Created",204:"No Content",303:"See Other",400:"Bad Request",401:"Unauthorized",404:"Not Found",405:"Method Not Allowed",500:"Internal Server Error"};
+const START=[{id:1,naslov:"Martin Krpan",avtor:"Fran Levstik",leto:1858},{id:2,naslov:"Deseti brat",avtor:"Josip Jurčič",leto:1866},{id:3,naslov:"Na klancu",avtor:"Ivan Cankar",leto:1902},{id:4,naslov:"Hlapec Jernej in njegova pravica",avtor:"Ivan Cankar",leto:1907}];
+let books=START.map(b=>({...b})),nextId=5,proto="https",jar=null;const sessions={};
+const sidOf=q=>((q.cookie||"").match(/seja=([0-9a-f]+)/)||[])[1];
+
+/* ---------- the server ---------- */
+const doc=(title,inner)=>`<!DOCTYPE html>\n<html lang="sl">\n<head><title>${esc(title)}</title></head>\n<body>\n${inner}\n</body>\n</html>`;
+const shell=inner=>`<header class="sh"><b>Šolska knjižnica</b><nav><a href="/">Domov</a><a href="/knjige">Knjige</a><a href="/prijava">Prijava</a><a href="/api/knjige">API</a></nav></header>\n<main>\n${inner}\n</main>`;
+const page=(status,title,inner,extra)=>({status,type:"html",title,body:doc(title,shell(inner)),inner:shell(inner),headers:{"Content-Type":"text/html; charset=utf-8",...(extra||{})}});
+const json=(status,obj,extra)=>({status,type:"json",title:"JSON",body:JSON.stringify(obj),headers:{"Content-Type":"application/json",...(extra||{})}});
+const none=(status,extra)=>({status,type:null,body:"",headers:{...(extra||{})}});
+const form=b=>Object.fromEntries(new URLSearchParams(b||""));
+const find=id=>books.find(b=>b.id===+id);
+const nf404=path=>page(404,"Ni najdeno",`<h1>404: strani ni</h1>\n<p>Usmerjevalnik ni našel poti <code>${esc(path)}</code>.</p>\n<p><a href="/">Nazaj domov</a></p>`);
+const ROUTES=[
+ {m:"GET",p:"/",fn:"domov()",h:()=>page(200,"Šolska knjižnica",`<h1>Dobrodošli v šolski knjižnici</h1>\n<p>To je majhna stran na strežniku. Vsak klik je nova zahteva. Poglej orodja za razvijalce spodaj.</p>\n<h3>Poskusi</h3>\n<ul>\n<li><a href="/knjige">Vse knjige</a></li>\n<li><a href="/knjige/2">Ena knjiga</a></li>\n<li><a href="/knjige?avtor=cankar">Knjige avtorja Cankar</a></li>\n<li><a href="/o-nas">O nas</a> (te strani ni)</li>\n<li><a href="/admin">Administracija</a> (samo za prijavljene)</li>\n<li><a href="/statistika">Statistika</a> (pokvarjena)</li>\n</ul>`)},
+ {m:"GET",p:"/knjige",fn:"seznam_knjig()",h:q=>{
+   const a=(q.query.get("avtor")||"").toLowerCase();const l=a?books.filter(b=>b.avtor.toLowerCase().includes(a)):books;
+   return page(200,"Knjige",`<h1>Knjige</h1>\n${a?`<p class="note">Filter iz poizvedbe: avtor vsebuje »${esc(a)}«. <a href="/knjige">Pokaži vse</a></p>\n`:""}<ul>\n${l.map(b=>`<li><a href="/knjige/${b.id}">${esc(b.naslov)}</a> <span>${esc(b.avtor)}, ${b.leto}</span></li>`).join("\n")||"<li>Ni knjig.</li>"}\n</ul>\n<form data-action="/knjige" data-method="POST">\n<b>Dodaj knjigo</b>\n<label>Naslov <input name="naslov" value="Butalci"></label>\n<label>Avtor <input name="avtor" value="Fran Milčinski"></label>\n<button>Dodaj (POST)</button>\n</form>\n<button class="ghost" data-fetch="GET /api/knjige">Naloži seznam z JavaScriptom (fetch)</button>\n<div class="apiout" id="apiout"></div>`)}},
+ {m:"POST",p:"/knjige",fn:"dodaj_knjigo()",h:q=>{
+   const d=form(q.body);if(!(d.naslov||"").trim())return page(400,"Napaka",`<h1>400: manjka naslov</h1>\n<p>Obrazec je prišel brez naslova. <a href="/knjige">Nazaj</a></p>`);
+   const b={id:nextId++,naslov:d.naslov.trim().slice(0,60),avtor:(d.avtor||"neznan").trim().slice(0,40),leto:new Date().getFullYear()};books.push(b);q.changed=true;
+   return none(303,{Location:"/knjige"})}},
+ {m:"GET",p:"/knjige/<id>",fn:"knjiga(id)",h:(q,id)=>{const b=find(id);if(!b)return nf404(q.path);
+   return page(200,b.naslov,`<p><a href="/knjige">Vse knjige</a></p>\n<h1>${esc(b.naslov)}</h1>\n<dl><dt>Avtor</dt><dd>${esc(b.avtor)}</dd><dt>Leto</dt><dd>${b.leto}</dd><dt>id</dt><dd>${b.id}</dd></dl>\n<p>Isti podatki za programe: <a href="/api/knjige/${b.id}">/api/knjige/${b.id}</a></p>\n<button class="danger" data-fetch="DELETE /api/knjige/${b.id}" data-then="/knjige">Izbriši knjigo (DELETE)</button>`)}},
+ {m:"GET",p:"/prijava",fn:"prijava()",h:()=>page(200,"Prijava",`<h1>Prijava</h1>\n<form data-action="/prijava" data-method="POST">\n<label>Uporabnik <input name="uporabnik" value="ana"></label>\n<label>Geslo <input name="geslo" type="password" value="geslo123"></label>\n<button>Prijavi se (POST)</button>\n</form>\n<p class="note">Za vajo: uporabnik ana, geslo geslo123.</p>`)},
+ {m:"POST",p:"/prijava",fn:"preveri_prijavo()",h:q=>{const d=form(q.body);
+   if(d.geslo!=="geslo123")return page(401,"Napačno geslo",`<h1>401: napačno geslo</h1>\n<p><a href="/prijava">Poskusi znova</a></p>`);
+   const user=(d.uporabnik||"ana").slice(0,20),sid=Array.from({length:8},()=>"0123456789abcdef"[Math.random()*16|0]).join("");sessions[sid]=user;
+   return page(200,"Prijavljena",`<h1>Pozdravljen(a), ${esc(user)}!</h1>\n<p>Strežnik ti je z glavo <code>Set-Cookie</code> poslal piškotek <code>seja=${sid}</code>. Brskalnik ga je shranil (orodja: zavihek <b>Pomnilnik</b>) in ga odslej pošlje z vsako zahtevo v glavi <code>Cookie</code>.</p>\n<p><a href="/admin">Pojdi na administracijo</a></p>`,{"Set-Cookie":`seja=${sid}; Path=/; HttpOnly`})}},
+ {m:"GET",p:"/admin",fn:"admin()",h:q=>{const sid=sidOf(q),u=sid&&sessions[sid];return u?page(200,"Administracija",`<h1>Administracija</h1>\n<p>Brskalnik je poslal <code>Cookie: seja=${sid}</code>. Strežnik je v svoji tabeli sej pogledal, komu pripada ta številka: <b>${esc(u)}</b>.</p>\n<p>Izbriši piškotek v zavihku Pomnilnik in osveži stran.</p>`):page(401,"Ni dostopa",`<h1>401: ne poznam te</h1>\n<p>${q.cookie?"Piškotek je neveljaven.":"Brskalnik ni poslal piškotka."} Ta stran je samo za prijavljene. <a href="/prijava">Prijavi se</a>.</p>`)}},
+ {m:"GET",p:"/statistika",fn:"statistika()",h:()=>page(500,"Napaka strežnika",`<h1>500: napaka na strežniku</h1>\n<p>Funkcija <code>statistika()</code> se je sesula (deljenje z nič). To ni tvoja krivda.</p>`)},
+ {m:"GET",p:"/api/knjige",fn:"api_seznam()",h:()=>json(200,books)},
+ {m:"GET",p:"/api/knjige/<id>",fn:"api_knjiga(id)",h:(q,id)=>{const b=find(id);return b?json(200,b):json(404,{napaka:`Knjiga ${id} ne obstaja`})}},
+ {m:"PUT",p:"/api/knjige/<id>",fn:"api_zamenjaj(id)",h:(q,id)=>upd(q,id,true)},
+ {m:"PATCH",p:"/api/knjige/<id>",fn:"api_popravi(id)",h:(q,id)=>upd(q,id,false)},
+ {m:"DELETE",p:"/api/knjige/<id>",fn:"api_izbrisi(id)",h:(q,id)=>{const b=find(id);if(!b)return json(404,{napaka:`Knjiga ${id} ne obstaja`});books=books.filter(x=>x!==b);q.changed=true;return none(204)}}];
+function upd(q,id,full){const b=find(id);if(!b)return json(404,{napaka:`Knjiga ${id} ne obstaja`});
+ let d;try{d=JSON.parse(q.body||"")}catch(e){return json(400,{napaka:"Telo ni veljaven JSON"})}
+ if(!d||typeof d!=="object")return json(400,{napaka:"Telo mora biti JSON objekt"});
+ if(full&&(d.naslov==null||d.avtor==null||d.leto==null))return json(400,{napaka:"PUT zamenja celo knjigo: potrebuje naslov, avtor in leto"});
+ for(const k of["naslov","avtor","leto"])if(d[k]!=null)b[k]=k==="leto"?(parseInt(d[k])||b.leto):String(d[k]).slice(0,60);
+ q.changed=true;return json(200,b)}
+const rx=p=>new RegExp("^"+p.replace("<id>","(\\d+)")+"$");
+function route(q){
+ const p=q.path.length>1?q.path.replace(/\/+$/,""):q.path;let half=-1;
+ for(let i=0;i<ROUTES.length;i++){const m=p.match(rx(ROUTES[i].p));if(!m)continue;
+  if(ROUTES[i].m===q.method)return{i,res:ROUTES[i].h(q,m[1]),id:m[1]};if(half<0)half=i}
+ if(half>=0){const allow=ROUTES.filter(r=>rx(r.p).test(p)).map(r=>r.m).join(", ");return{i:-1,half,res:json(405,{napaka:`Metoda ${q.method} tu ni dovoljena`},{Allow:allow})}}
+ return{i:-1,res:q.path.startsWith("/api/")?json(404,{napaka:"Ni takšne poti"}):nf404(q.path)};
+}
+const bytes=s=>new TextEncoder().encode(s).length;
+function finalize(r){
+ const h={"Date":new Date().toUTCString(),"Server":"Werkzeug/3.1 Python/3.12"};
+ if(r.headers["Content-Type"])h["Content-Type"]=r.headers["Content-Type"];
+ h["Content-Length"]=String(bytes(r.body));
+ for(const k in r.headers)if(k!=="Content-Type")h[k]=r.headers[k];
+ r.headers=h;return r;
+}
+
+/* ---------- requests ---------- */
+function mkReq(method,url,body,kind,ctype){
+ const u=new URL(url,`${proto}://${HOST}`);
+ const hd=[["Host",HOST],["User-Agent","Mozilla/5.0 (X11; Linux x86_64; rv:133.0) Gecko/20100101 Firefox/133.0"],["Accept",kind==="document"?"text/html,application/xhtml+xml,*/*;q=0.8":"application/json"]];
+ if(body)hd.push(["Content-Type",ctype||"application/x-www-form-urlencoded"],["Content-Length",String(bytes(body))]);
+ const cookie=jar?`${jar.name}=${jar.value}`:"";if(cookie)hd.push(["Cookie",cookie]);
+ return{method,path:u.pathname,search:u.search,query:u.searchParams,body:body||"",kind,proto,list:hd,cookie};
+}
+const rawReq=q=>`${q.method} ${q.path+q.search} HTTP/1.1\n`+q.list.map(([k,v])=>`${k}: ${v}`).join("\n")+"\n\n"+q.body;
+
+let net=[],selId=null,filter="all",rowId=0,hist=[],hi=-1,last=null,dtab="h";
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep=ms=>new Promise(t=>setTimeout(t,reduce?0:ms));
+
+async function scanRouter(q,R){
+ const rows=[...$("routes").children];rows.forEach(r=>r.className=r.className.replace(/ (scan|hit|half|none)/g,""));
+ const stop=R.i>=0?R.i:ROUTES.length;
+ for(let i=0;i<stop;i++){rows[i].classList.add("scan");await sleep(40);rows[i].classList.remove("scan")}
+ if(R.i>=0)rows[R.i].classList.add("hit");
+ else if(R.half>=0){for(let i=0;i<ROUTES.length;i++)if(rx(ROUTES[i].p).test(q.path))rows[i].classList.add("half")}
+ else rows[ROUTES.length].classList.add("none");
+ const r=R.res,f=String(r.status)[0];
+ $("rlog").innerHTML=`<span class="m ${q.method}">${q.method}</span> <span class="mono">${esc(q.path+q.search)}</span> → `+(R.i>=0?`<span class="mono">${esc(ROUTES[R.i].fn.replace("(id)",`(id=${R.id})`))}</span>`:R.half>=0?"pot obstaja, metoda ne":"<i>ni ujemanja</i>")+` → <b class="c${f}">${r.status}</b>`;
+}
+
+async function request(method,url,body,kind,ctype){
+ const q=mkReq(method,url,body,kind,ctype);last=q;
+ const R=route(q),r=finalize(R.res);
+ await scanRouter(q,R);
+ const sc=r.headers["Set-Cookie"];
+ if(sc){const[nv,...attrs]=sc.split(";").map(x=>x.trim());const[n,v]=nv.split("=");jar={name:n,value:v,domain:HOST,path:(attrs.find(a=>a.startsWith("Path="))||"Path=/").slice(5),httpOnly:attrs.includes("HttpOnly"),secure:attrs.includes("Secure"),since:new Date().toLocaleTimeString("sl-SI")};$("tStore").classList.add("dot");if(dview==="store")paintStore()}
+ const row={id:++rowId,q,r,kind,size:bytes(r.body),time:Math.round(12+Math.random()*60)};
+ net.push(row);selId=row.id;paintNet();paintSpy();
+ if(q.changed&&cur===3)paintLesson();
+ return r;
+}
+
+async function navigate(url,opt={}){
+ const method=opt.method||"GET";
+ let r=await request(method,url,opt.body,"document");
+ let shown=url;
+ if(r.status===303&&r.headers.Location){shown=r.headers.Location;r=await request("GET",shown,"","document")}
+ const u=new URL(shown,`${proto}://${HOST}`);
+ if(!opt.fromHist){hist=hist.slice(0,hi+1);hist.push(u.pathname+u.search);hi=hist.length-1}
+ setUrl(u.pathname+u.search);render(r);paintHistBtns();
+}
+async function doFetch(method,url,then,body){
+ const r=await request(method,url,body||"","fetch",body?"application/json":undefined);
+ toast(`fetch ${method} ${url} → ${r.status} ${REASON[r.status]}`);
+ const out=document.getElementById("apiout");
+ if(out&&r.type==="json"){let d;try{d=JSON.parse(r.body)}catch(e){}
+  out.innerHTML=Array.isArray(d)?`<p>JavaScript je dobil <b>${d.length}</b> knjig kot podatke (JSON), brez nove strani. Glej vrstico XHR v orodjih.</p><pre>${esc(JSON.stringify(d,null,2))}</pre>`:`<pre>${esc(r.body)}</pre>`}
+ if(then&&r.status<300){await sleep(350);navigate(then)}
+}
+
+/* ---------- browser rendering ---------- */
+function setUrl(pathq){
+ $("urlin").value=`${proto}://${HOST}${pathq}`;
+ $("lock").innerHTML=proto==="https"?`<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>`:`<svg viewBox="0 0 16 16" fill="none" stroke="var(--er)" stroke-width="1.5"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2M2 15L14 2"/></svg>`;
+ $("lock").setAttribute("aria-label",proto==="https"?"Povezava je varna (https). Klikni za http.":"Povezava ni varna (http). Klikni za https.");
+ $("insecure").textContent=proto==="http"?"Ni varno":"";
+}
+function jsonHl(s){return esc(s).replace(/(&quot;(?:[^&]|&(?!quot;))*?&quot;)(\s*:)?|\b(\d+)\b/g,(m,str,colon,num)=>str?(colon?`<span class="jk">${str}</span>${colon}`:`<span class="js">${str}</span>`):`<span class="jn">${num}</span>`)}
+let jvMode="json",lastRender=null;
+function render(r){
+ lastRender=r;const pg=$("page");
+ $("tabTitle").textContent=r.type==="json"?`${HOST}${last.path}`:r.title||HOST;
+ if(r.type==="html")pg.innerHTML=`<div class="site">${r.inner}</div>`;
+ else if(r.type==="json"){
+  const pretty=JSON.stringify(JSON.parse(r.body),null,2);
+  const body=jvMode==="json"?`<pre>${jsonHl(pretty)}</pre>`:jvMode==="raw"?`<pre>${esc(r.body)}</pre>`:`<pre>${esc(Object.entries(r.headers).map(([k,v])=>k+": "+v).join("\n"))}</pre>`;
+  pg.innerHTML=`<div class="jv"><div class="jt"><button type="button" data-jv="json" aria-pressed="${jvMode==="json"}">JSON</button><button type="button" data-jv="raw" aria-pressed="${jvMode==="raw"}">Surovi podatki</button><button type="button" data-jv="hdr" aria-pressed="${jvMode==="hdr"}">Glave</button></div>${body}</div>`;
+ }else pg.innerHTML=`<div class="blank">Strežnik ni poslal vsebine (${r.status}).</div>`;
+ $("view").scrollTop=0;
+}
+let tt;function toast(t){const el=$("toast");el.textContent=t;el.classList.add("on");clearTimeout(tt);tt=setTimeout(()=>el.classList.remove("on"),2600)}
+function paintHistBtns(){$("back").disabled=hi<=0;$("fwd").disabled=hi>=hist.length-1}
+
+/* ---------- devtools ---------- */
+const typeOf=r=>r.r.type||"";
+function paintNet(){
+ const rows=net.filter(x=>filter==="all"||(filter==="html"?x.kind==="document":x.kind==="fetch"));
+ $("nrows").innerHTML=rows.map(x=>{const f=String(x.r.status)[0];return `<tr data-id="${x.id}" class="${x.id===selId?"sel":""}"><td><span class="st c${f}"><i class="i${f}"></i>${x.r.status}</span></td><td class="mono">${x.q.method}</td><td class="hide-s">${HOST}</td><td class="mono">${esc(x.q.path+x.q.search)}</td><td class="hide-s">${x.kind}</td><td>${typeOf(x)||"brez"}</td><td>${x.size} B</td><td class="hide-s">${x.time} ms</td></tr>`}).join("")||`<tr><td colspan="8" class="empty">Klikni povezavo v brskalniku in tu se prikaže zahteva.</td></tr>`;
+ const tot=net.reduce((a,x)=>a+x.size,0);
+ $("dfoot").textContent=`${net.length} ${net.length===1?"zahteva":"zahtev"} · ${tot} B preneseno`;
+ paintDetail();
+ const s=$("nrows").querySelector(".sel");if(s)s.scrollIntoView({block:"nearest"});
+}
+function kv(list){return `<dl class="kv">${list.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`}
+function paintDetail(){
+ const x=net.find(n=>n.id===selId),d=$("detail");
+ $("dsplit").classList.toggle("open",!!x);if(!x){d.innerHTML="";return}
+ const f=String(x.r.status)[0];let b;
+ if(dtab==="h")b=`<div class="sec">Splošno</div>${kv([["URL",`${x.q.proto}://${HOST}${x.q.path+x.q.search}`],["Metoda",x.q.method],["Status",`${x.r.status} ${REASON[x.r.status]}`],["Različica","HTTP/1.1"]])}<div class="sec">Glave odgovora</div>${kv(Object.entries(x.r.headers))}<div class="sec">Glave zahteve</div>${kv(x.q.list)}`;
+ else if(dtab==="q")b=x.q.body?`<div class="sec">Podatki obrazca</div>${kv([...new URLSearchParams(x.q.body)])}<div class="sec">Surovo telo</div><pre>${esc(x.q.body)}</pre>`:`<p class="empty">Ta zahteva nima telesa. ${x.q.method} samo sprašuje.</p>`;
+ else if(dtab==="c"){const sc=x.r.headers["Set-Cookie"];b=(x.q.cookie?`<div class="sec">Piškotki zahteve (brskalnik → strežnik)</div>${kv([x.q.cookie.split("=")])}<p class="ck">Brskalnik ga je dodal sam, ker ga ima shranjenega za ${HOST}.</p>`:`<div class="sec">Piškotki zahteve</div><p class="ck">Brskalnik ni poslal nobenega piškotka.</p>`)+(sc?`<div class="sec">Piškotki odgovora (strežnik → brskalnik)</div>${kv([sc.split(";")[0].split("=")])}<p class="ck">Glava <code>Set-Cookie</code> naroči brskalniku, naj si to zapomni.</p>`:"")}
+ else b=!x.r.body?`<p class="empty">Odgovor nima vsebine.</p>`:x.r.type==="json"?`<pre>${jsonHl(JSON.stringify(JSON.parse(x.r.body),null,2))}</pre>`:`<pre>${esc(x.r.body)}</pre>`;
+ d.innerHTML=`<div class="dt2"><button type="button" data-t="h" aria-pressed="${dtab==="h"}">Glave</button><button type="button" data-t="q" aria-pressed="${dtab==="q"}">Zahteva</button><button type="button" data-t="r" aria-pressed="${dtab==="r"}">Odgovor</button><button type="button" data-t="c" aria-pressed="${dtab==="c"}">Piškotki</button><button type="button" class="x" aria-label="Zapri">×</button></div><div class="dbody"><div class="st c${f}" style="font-size:13px;margin-bottom:4px"><i class="i${f}"></i>${x.q.method} ${esc(x.q.path+x.q.search)} → ${x.r.status} ${REASON[x.r.status]}</div>${b}</div>`;
+}
+
+/* ---------- storage ---------- */
+let dview="net";
+function paintStore(){
+ const el=$("storeView");
+ const row=jar?`<tr><td>${esc(jar.name)}</td><td>${esc(jar.value)}</td><td>${esc(jar.domain)}</td><td>${esc(jar.path)}</td><td>${jar.httpOnly?"true":"false"}</td><td>${jar.secure?"true":"false"}</td><td>${esc(jar.since)}</td></tr>`:`<tr><td colspan="7" style="font-family:inherit;color:var(--mute);padding:16px 8px">Ni piškotkov. Prijavi se na strani Prijava (ana / geslo123).</td></tr>`;
+ el.innerHTML=`<div class="tree"><div>Lokalna shramba</div><div>Seja shramba</div><div>Piškotki</div><div class="sub on">${proto}://${HOST}</div></div><div class="sv"><div class="sbar"><button type="button" id="delCookie" ${jar?"":"disabled"}>Izbriši piškotek</button><button type="button" id="goAdmin">Odpri /admin</button></div><table><thead><tr><th>Ime</th><th>Vrednost</th><th>Domena</th><th>Pot</th><th>HttpOnly</th><th>Secure</th><th>Nastavljen</th></tr></thead><tbody>${row}</tbody></table>
+ <div class="explain"><p><b>Kako deluje prijava s piškotkom:</b> strežnik po uspešni prijavi ustvari naključno številko seje, si zapomni, komu pripada, in jo pošlje z <code>Set-Cookie</code>. Brskalnik jo shrani tukaj in jo samodejno doda k vsaki naslednji zahtevi na isto domeno v glavi <code>Cookie</code>.</p><p><b>HttpOnly</b>: JavaScript na strani ga ne more prebrati, zato ga zlonamerna skripta ne more ukrasti. <b>Secure</b>: pošlje se samo po https. Pravi strežniki ga vedno dodajo. Tu je izpuščen, da v koraku 7 vidiš, kaj pri http ukrade prisluškovalec.</p></div></div>`;
+}
+function showDev(v){dview=v;$("tNet").classList.toggle("on",v==="net");$("tStore").classList.toggle("on",v==="store");$("netView").hidden=v!=="net";$("storeView").hidden=v!=="store";if(v==="store"){$("tStore").classList.remove("dot");paintStore()}}
+$("tNet").addEventListener("click",()=>showDev("net"));
+$("tStore").addEventListener("click",()=>showDev("store"));
+$("storeView").addEventListener("click",e=>{if(e.target.id==="delCookie"){jar=null;paintStore();toast("Piškotek izbrisan. Strežnik te ne bo več prepoznal.")}if(e.target.id==="goAdmin")once(()=>navigate("/admin"))()});
+
+/* ---------- router panel ---------- */
+$("routes").innerHTML=ROUTES.map(r=>`<div class="route"><span class="m ${r.m}">@${r.m.toLowerCase()}</span><span>"${esc(r.p)}"</span><span class="fn">${esc(r.fn)}</span></div>`).join("")+`<div class="route nf"><span></span><span>nič se ne ujema</span><span class="fn">404</span></div>`;
+
+/* ---------- lessons ---------- */
+const LESSONS=[
+{k:"URL",t:"Kaj je URL?",x:"url",p:`<p>URL je naslov stvari na spletu. Iz njega brskalnik razbere <b>kako</b> (protokol), <b>kam</b> (domena) in <b>kaj</b> (pot) želiš. Za <code>?</code> lahko dodaš še parametre poizvedbe.</p><p>Spodaj je razčlenjen naslov, ki je trenutno v brskalniku. Klikni gumb ali kar povezavo na strani.</p>`,a:[["Odpri eno knjigo","GET /knjige/2",()=>navigate("/knjige/2")],["Uporabi poizvedbo","?avtor=cankar",()=>navigate("/knjige?avtor=cankar")],["Domača stran","GET /",()=>navigate("/")]]},
+{k:"Zahteva in odgovor",t:"Vsak klik je pogovor",p:`<p>Ko klikneš povezavo, brskalnik strežniku pošlje <b>zahtevo</b>. Strežnik vrne <b>odgovor</b>: statusno kodo, glave in vsebino.</p><p>Vse to vidiš spodaj v zavihku <b>Omrežje</b>. Klikni vrstico in odpri <b>Glave</b> ter <b>Odgovor</b>. Odgovor je navadno besedilo, ki ga brskalnik nariše kot stran.</p>`,a:[["Odpri seznam knjig","GET /knjige",()=>navigate("/knjige")],["Osveži stran","ista zahteva še enkrat",()=>$("reload").click()]]},
+{k:"Poti in usmerjevalnik",t:"Kako strežnik ve, kaj narediti?",p:`<p>Strežnik ima seznam <b>poti</b> (routes), levo spodaj. <b>Usmerjevalnik</b> (router) primerja pot iz zahteve z vsako vrstico od zgoraj navzdol in pokliče prvo funkcijo, ki se ujema.</p><p><code>&lt;id&gt;</code> je spremenljivka: <code>/knjige/3</code> pokliče <code>knjiga(id=3)</code>. Če se nič ne ujema, dobiš 404.</p>`,a:[["Knjiga 3","GET /knjige/3",()=>navigate("/knjige/3")],["Stran, ki ne obstaja","GET /o-nas",()=>navigate("/o-nas")],["Naslov s črko namesto številke","GET /knjige/abc",()=>navigate("/knjige/abc")]]},
+{k:"Metode",t:"GET bere, POST pošilja",p:`<p>Metoda pove, kaj želiš narediti. Povezave vedno pošljejo <code>GET</code>: samo beri. Obrazec pošlje <code>POST</code>: tu so novi podatki.</p><p>Isti naslov <code>/knjige</code> ima v usmerjevalniku dve vrstici, eno za GET in eno za POST. Po POST strežnik vrne 303 in brskalnik sam odpre seznam. V orodjih vidiš obe zahtevi.</p>`,a:[["Pojdi na obrazec","GET /knjige",()=>navigate("/knjige")],["Pošlji obrazec »Butalci«","POST /knjige",()=>navigate("/knjige",{method:"POST",body:"naslov=Butalci&avtor=Fran+Mil%C4%8Dinski"})],["Pošlji prazen obrazec","POST → 400",()=>navigate("/knjige",{method:"POST",body:"naslov=&avtor="})]]},
+{k:"API",t:"API: podatki za programe",p:`<p>Spletna stran je <b>HTML za ljudi</b>. <b>API</b> vrne čiste podatke, navadno <b>JSON</b>, za programe: mobilne aplikacije, JavaScript, Python. Tu se poti API začnejo z <code>/api/</code>.</p><p>JavaScript lahko podatke naloži z <code>fetch()</code>, ne da bi zamenjal stran. V orodjih je taka zahteva označena kot <b>fetch</b>, filter XHR.</p>`,a:[["Odpri API v brskalniku","GET /api/knjige",()=>navigate("/api/knjige")],["Naloži z JavaScriptom","fetch GET /api/knjige",async()=>{if(!last||last.path!=="/knjige"||last.kind!=="document")await navigate("/knjige");doFetch("GET","/api/knjige")}],["Izbriši knjigo 4","fetch DELETE",()=>doFetch("DELETE","/api/knjige/4","/knjige")]]},
+{k:"Statusne kode",t:"Številka, ki pove, kako je šlo",x:"codes",p:`<p>Vsak odgovor ima trimestno statusno kodo. Prva števka pove skoraj vse.</p>`,a:[["Napaka odjemalca","GET /admin → 401",()=>navigate("/admin")],["Napaka strežnika","GET /statistika → 500",()=>navigate("/statistika")],["Napačna metoda","fetch PUT → 405",()=>doFetch("PUT","/api/knjige")]]},
+{k:"HTTPS",t:"Ključavnica v naslovni vrstici",x:"spy",p:`<p><b>HTTP</b> pošlje vse kot navadno besedilo. Kdor je na istem omrežju (npr. šolski Wi-Fi), lahko prebere poti, gesla in piškotke. <b>HTTPS</b> isto sporočilo pred pošiljanjem šifrira.</p><p>Metode, poti in odgovori ostanejo enaki, spremeni se le, kdo jih lahko prebere. Preklopi protokol in se prijavi.</p>`,a:[["Prijavi se kot ana","POST /prijava",async()=>{await navigate("/prijava");navigate("/prijava",{method:"POST",body:"uporabnik=ana&geslo=geslo123"})}],["Odpri administracijo","GET /admin s piškotkom",()=>navigate("/admin")],["Poglej shranjeni piškotek","orodja: Pomnilnik",()=>showDev("store")]]}];
+let cur=0;const seen=new Set([0]);
+function paintSteps(){$("steps").innerHTML=LESSONS.map((L,i)=>`<button type="button" data-i="${i}" aria-current="${i===cur}" class="${seen.has(i)&&i!==cur?"done":""}" title="${esc(L.k)}">${i+1}</button>`).join("")}
+function anat(){
+ if(!last)return"";const parts=[["protokol",last.proto+"://","var(--er)"],["domena",HOST,"var(--rd)"],["pot",last.path,"var(--ok)"]];
+ if(last.search)parts.push(["poizvedba",last.search,"var(--wa)"]);
+ return `<div class="anat">${parts.map(([l,v,c])=>`<span style="border-color:${c}"><small>${l}</small>${esc(v)}</span>`).join("")}</div>`;
+}
+function hexOf(s){let h=2166136261,o="";for(let i=0;i<Math.min(s.length,220);i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;o+=(h&255).toString(16).padStart(2,"0")+(i%12===11?"\n":" ")}return o}
+function paintSpy(){
+ const el=document.getElementById("spybox");if(!el||!last)return;
+ el.innerHTML=last.proto==="http"?`<b>Kaj vidi nekdo na istem Wi-Fi (http):</b><pre>${esc(rawReq(last))}</pre>`:`<b>Kaj vidi nekdo na istem Wi-Fi (https):</b><pre>Povezava TLS do ${HOST}:443\n\n${hexOf(rawReq(last))}</pre><p class="hint" style="font-size:13px;margin:6px 0 0;color:var(--mute)">Vidi le domeno. Pot, glave, piškotke in geslo vidi kot šum.</p>`;
+}
+function paintLesson(){
+ const L=LESSONS[cur];
+ let x="";
+ if(L.x==="url")x=`<div class="extra">${anat()}</div>`;
+ if(L.x==="codes")x=`<div class="extra codes"><b class="c2">2xx</b><span>uspelo je (200 OK, 201 Created, 204 No Content)</span><b class="c3">3xx</b><span>pojdi drugam (303 See Other)</span><b class="c4">4xx</b><span>napaka v zahtevi (400, 401, 404, 405)</span><b class="c5">5xx</b><span>napaka na strežniku (500)</span></div>`;
+ if(L.x==="spy")x=`<div class="extra"><div class="toggle" role="group" aria-label="Protokol"><button type="button" data-p="http" aria-pressed="${proto==="http"}">http://</button><button type="button" data-p="https" aria-pressed="${proto==="https"}">https://</button></div><div class="spy" id="spybox"></div></div>`;
+ $("lesson").innerHTML=`<div class="k">Korak ${cur+1} od ${LESSONS.length}: ${esc(L.k)}</div><h2>${esc(L.t)}</h2>${L.p}${x}<div class="acts">${L.a.map(([t,s],i)=>`<button type="button" class="act" data-a="${i}">${esc(t)}<span class="mono">${esc(s)}</span></button>`).join("")}</div>`;
+ $("prev").disabled=cur===0;$("next").textContent=cur===LESSONS.length-1?"Začni znova":"Naprej";
+ paintSteps();paintSpy();
+}
+function go(i){cur=(i+LESSONS.length)%LESSONS.length;seen.add(cur);paintLesson()}
+let busy=false;const once=fn=>async(...a)=>{if(busy)return;busy=true;try{await fn(...a)}finally{busy=false;if(LESSONS[cur].x==="url")paintLesson()}};
+
+/* ---------- events ---------- */
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(+b.dataset.i)});
+$("prev").addEventListener("click",()=>go(cur-1));
+$("next").addEventListener("click",()=>go(cur+1));
+$("lesson").addEventListener("click",e=>{
+ const a=e.target.closest("[data-a]");if(a){once(LESSONS[cur].a[+a.dataset.a][2])();return}
+ const p=e.target.closest("[data-p]");if(p){proto=p.dataset.p;const pq=hist[hi]||"/";setUrl(pq);paintLesson();once(()=>navigate(pq,{fromHist:true}))()}
+});
+$("page").addEventListener("click",e=>{
+ const jv=e.target.closest("[data-jv]");if(jv){jvMode=jv.dataset.jv;render(lastRender);return}
+ const a=e.target.closest("a[href]");if(a){e.preventDefault();once(()=>navigate(a.getAttribute("href")))();return}
+ const f=e.target.closest("[data-fetch]");if(f){const[m,u]=f.dataset.fetch.split(" ");once(()=>doFetch(m,u,f.dataset.then))()}
+});
+$("page").addEventListener("submit",e=>{const f=e.target.closest("form[data-action]");if(!f)return;e.preventDefault();
+ const body=new URLSearchParams(new FormData(f)).toString();once(()=>navigate(f.dataset.action,{method:f.dataset.method,body}))()});
+$("urlform").addEventListener("submit",e=>{e.preventDefault();let v=$("urlin").value.trim();
+ const m=v.match(/^(https?):\/\//i);if(m){proto=m[1].toLowerCase();v=v.slice(m[0].length)}
+ v=v.replace(/^[^/]*?(?=\/|$)/,s=>s.includes(".")?"":s);if(!v.startsWith("/"))v="/"+v;
+ $("urlin").blur();once(()=>navigate(v))()});
+$("lock").addEventListener("click",()=>{proto=proto==="https"?"http":"https";const pq=hist[hi]||"/";setUrl(pq);paintLesson();toast(proto==="http"?"Preklopljeno na http: promet ni šifriran":"Preklopljeno na https: promet je šifriran")});
+$("back").addEventListener("click",()=>{if(hi>0){hi--;once(()=>navigate(hist[hi],{fromHist:true}))()}});
+$("fwd").addEventListener("click",()=>{if(hi<hist.length-1){hi++;once(()=>navigate(hist[hi],{fromHist:true}))()}});
+$("reload").addEventListener("click",()=>once(()=>navigate(hist[hi]||"/",{fromHist:true}))());
+$("nrows").addEventListener("click",e=>{const r=e.target.closest("tr[data-id]");if(!r)return;selId=+r.dataset.id;paintNet()});
+$("detail").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;if(b.classList.contains("x")){selId=null;paintNet();return}dtab=b.dataset.t;paintDetail()});
+$("flt").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;filter=b.dataset.f;for(const x of $("flt").children)x.setAttribute("aria-pressed",x===b);paintNet()});
+$("clear").addEventListener("click",()=>{net=[];selId=null;paintNet()});
+
+
+/* ---------- methods section ---------- */
+const scrollUp=()=>document.querySelector(".browser").scrollIntoView({behavior:reduce?"auto":"smooth",block:"start"});
+const METHODS=[
+{m:"GET",t:"GET: preberi",v:"»Daj mi.« Samo sprašuje, ničesar ne spremeni.",body:"ne",ch:"ne",id:"da",codes:"200 OK, 404 Not Found",
+ life:"Kot da v knjižnici vprašaš: »Mi pokažete knjigo številka 2?« Knjiga ostane na polici.",
+ use:"Odpiranje strani, iskanje, nalaganje seznamov. Vsaka povezava in vsak naslov, ki ga vtipkaš, je GET.",
+ req:"GET /api/knjige/2 HTTP/1.1\nHost: knjiznica.primer\nAccept: application/json",
+ res:'HTTP/1.1 200 OK\nContent-Type: application/json\n\n{"id": 2, "naslov": "Deseti brat", "avtor": "Josip Jurčič", "leto": 1866}',
+ py:'@app.get("/api/knjige/<int:id>")\ndef api_knjiga(id):\n    knjiga = najdi(id)\n    if knjiga is None:\n        return {"napaka": "Ne obstaja"}, 404\n    return knjiga                 # 200 OK',
+ go:()=>navigate("/api/knjige/2")},
+{m:"POST",t:"POST: ustvari",v:"»Tu je nekaj novega, shrani.« Podatki gredo v telesu.",body:"da",ch:"da",id:"ne",codes:"201 Created, 303 See Other, 400 Bad Request",
+ life:"Kot da knjižničarki prineseš novo knjigo. Ona ji sama določi številko in jo postavi na polico.",
+ use:"Registracija, oddaja obrazca, nov komentar, nova naročila. Ne pošiljaš na točen naslov stvari, ker ta še ne obstaja: pošlješ na seznam.",
+ req:'POST /api/knjige HTTP/1.1\nHost: knjiznica.primer\nContent-Type: application/json\n\n{"naslov": "Butalci", "avtor": "Fran Milčinski", "leto": 1949}',
+ res:'HTTP/1.1 201 Created\nLocation: /api/knjige/5\nContent-Type: application/json\n\n{"id": 5, "naslov": "Butalci", "avtor": "Fran Milčinski", "leto": 1949}',
+ py:'@app.post("/knjige")\ndef dodaj_knjigo():\n    naslov = request.form.get("naslov")\n    if not naslov:\n        return "Manjka naslov", 400\n    knjige.append({"id": novo_id(), "naslov": naslov})\n    return redirect("/knjige", 303)',
+ note:"V tem igrišču POST pošlje obrazec na strani Knjige.",
+ go:async()=>{await navigate("/knjige");await navigate("/knjige",{method:"POST",body:"naslov=Butalci&avtor=Fran+Mil%C4%8Dinski"})}},
+{m:"PUT",t:"PUT: zamenjaj",v:"»Na tem naslovu naj bo odslej točno to.« Pošlješ celo stvar.",body:"da",ch:"da",id:"da",codes:"200 OK, 204 No Content, 400 Bad Request",
+ life:"Kot da staro izdajo knjige vzameš s police in na njeno mesto daš novo. Vse se zamenja.",
+ use:"Shranjevanje celotnega obrazca za urejanje, kjer pošlješ vsa polja naenkrat.",
+ req:'PUT /api/knjige/2 HTTP/1.1\nHost: knjiznica.primer\nContent-Type: application/json\n\n{"naslov": "Deseti brat", "avtor": "Josip Jurčič", "leto": 1867}',
+ res:'HTTP/1.1 200 OK\nContent-Type: application/json\n\n{"id": 2, "naslov": "Deseti brat", "avtor": "Josip Jurčič", "leto": 1867}',
+ py:'@app.put("/api/knjige/<int:id>")\ndef api_zamenjaj(id):\n    nova = request.get_json()\n    if not all(k in nova for k in ("naslov", "avtor", "leto")):\n        return {"napaka": "Manjkajo polja"}, 400\n    knjige[id] = {"id": id, **nova}\n    return knjige[id]',
+ go:()=>doFetch("PUT","/api/knjige/2",null,'{"naslov": "Deseti brat", "avtor": "Josip Jurčič", "leto": 1867}')},
+{m:"PATCH",t:"PATCH: popravi",v:"»Spremeni samo to.« Pošlješ le polja, ki se spreminjajo.",body:"da",ch:"da",id:"navadno",codes:"200 OK, 400 Bad Request, 404 Not Found",
+ life:"Kot da na knjigi popraviš samo letnico z markerjem. Naslov in avtor ostaneta.",
+ use:"Sprememba gesla, označevanje sporočila kot prebranega, popravek ene ocene.",
+ req:'PATCH /api/knjige/3 HTTP/1.1\nHost: knjiznica.primer\nContent-Type: application/json\n\n{"leto": 1903}',
+ res:'HTTP/1.1 200 OK\nContent-Type: application/json\n\n{"id": 3, "naslov": "Na klancu", "avtor": "Ivan Cankar", "leto": 1903}',
+ py:'@app.patch("/api/knjige/<int:id>")\ndef api_popravi(id):\n    spremembe = request.get_json()\n    knjige[id].update(spremembe)   # samo poslana polja\n    return knjige[id]',
+ go:()=>doFetch("PATCH","/api/knjige/3",null,'{"leto": 1903}')},
+{m:"DELETE",t:"DELETE: izbriši",v:"»Odstrani to.« Navadno brez telesa.",body:"ne",ch:"da",id:"da",codes:"204 No Content, 401 Unauthorized, 404 Not Found",
+ life:"Kot da knjigo odpišeš iz knjižnice. Če jo poskusiš odpisati še enkrat, je ni več: rezultat je isti.",
+ use:"Brisanje objave, odstranitev izdelka iz košarice, odjava naprave.",
+ req:"DELETE /api/knjige/1 HTTP/1.1\nHost: knjiznica.primer",
+ res:"HTTP/1.1 204 No Content",
+ py:'@app.delete("/api/knjige/<int:id>")\ndef api_izbrisi(id):\n    if id not in knjige:\n        return {"napaka": "Ne obstaja"}, 404\n    del knjige[id]\n    return "", 204',
+ go:()=>doFetch("DELETE","/api/knjige/1","/knjige")}];
+const EXTRA=[["HEAD","Kot GET, a vrne samo glave, brez vsebine. Za preverjanje, ali stvar obstaja in kako velika je.","ne","ne","da","200 OK"],["OPTIONS","Vpraša strežnik, katere metode podpira. Brskalnik ga sam pošlje pri nekaterih zahtevah na druge domene (CORS).","ne","ne","da","204 No Content"]];
+let mcur=0;
+const yn=v=>`<b class="${v==="ne"?"no":"yes"}">${v}</b>`;
+function paintMethods(){
+ $("mtabs").innerHTML=METHODS.map((x,i)=>`<button type="button" role="tab" class="${x.m}" aria-selected="${i===mcur}" data-i="${i}">${x.m}</button>`).join("");
+ const x=METHODS[mcur];
+ $("mdet").innerHTML=`<div><h3 class="${x.m}">${esc(x.t)}</h3><p class="verb">${esc(x.v)}</p>
+ <div class="facts"><div><small>Telo zahteve</small>${yn(x.body)}</div><div><small>Spremeni podatke</small>${yn(x.ch)}</div><div><small>Idempotentna</small>${yn(x.id)}</div></div>
+ <p class="life">${esc(x.life)}</p><p style="font-size:15px"><b>Kje jo srečaš:</b> ${esc(x.use)}</p><p style="font-size:15px"><b>Tipični odgovori:</b> ${esc(x.codes)}</p>
+ ${x.note?`<p style="font-size:14px;color:var(--mute)">${esc(x.note)}</p>`:""}
+ <button type="button" class="try" id="tryM">Poskusi ${x.m} v brskalniku zgoraj</button></div>
+ <div><div class="lbl2">Zahteva</div><pre>${esc(x.req)}</pre><div class="lbl2">Odgovor</div><pre>${esc(x.res)}</pre><div class="lbl2">Na strežniku (Flask)</div><pre>${esc(x.py)}</pre></div>`;
+}
+$("mtabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;mcur=+b.dataset.i;paintMethods()});
+$("mtabs").addEventListener("keydown",e=>{if(e.key!=="ArrowRight"&&e.key!=="ArrowLeft")return;mcur=(mcur+(e.key==="ArrowRight"?1:-1)+METHODS.length)%METHODS.length;paintMethods();$("mtabs").children[mcur].focus()});
+$("mdet").addEventListener("click",e=>{if(e.target.id!=="tryM")return;scrollUp();once(METHODS[mcur].go)()});
+$("mrows").innerHTML=METHODS.map(x=>`<tr><td><b class="m ${x.m}">${x.m}</b></td><td>${esc(x.t.split(": ")[1])}</td><td>${yn(x.body)}</td><td>${yn(x.ch)}</td><td>${yn(x.id)}</td><td>${esc(x.codes.split(", ")[0])}</td></tr>`).join("")+EXTRA.map(([m,d,b,c,i,s])=>`<tr><td><b class="m">${m}</b></td><td>${esc(d)}</td><td>${yn(b)}</td><td>${yn(c)}</td><td>${yn(i)}</td><td>${s}</td></tr>`).join("");
+paintMethods();
+
+paintLesson();paintHistBtns();once(()=>navigate("/"))();
+}
+</script>
+</body>
+</html>
